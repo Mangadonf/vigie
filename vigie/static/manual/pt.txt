@@ -1,0 +1,81 @@
+# Para que serve o Vigie
+Um alarme profissional avisa uma central de monitoramento pela Internet, com um protocolo padronizado: SIA DC-09. O Vigie faz o papel dessa central, na sua casa. Ele recebe as mensagens do seu alarme, verifica, responde e mostra exatamente o que chegou.
+Ele foi criado para testar o alarme UniFi Protect: quais eventos ele transmite, em quanto tempo, o que faz quando a central para de responder e se as mensagens seguem a norma.
+O Vigie é uma ferramenta de teste. Ele não liga para ninguém, não envia notificações e não substitui uma central de monitoramento profissional.
+# Como funciona
+1. O alarme detecta algo e envia uma mensagem, chamada quadro, ao endereço do Vigie.
+1. O Vigie verifica o quadro: soma de verificação, comprimento, número da conta, criptografia e hora.
+1. Ele grava o quadro no registro e depois responde. A resposta ACK significa “recebido”.
+1. A interface é atualizada na hora, sem recarregar a página.
+Sem ACK, o alarme deveria reenviar a mensagem. Os testes de falha servem para verificar isso.
+# Primeiros passos
+1. No primeiro acesso, digite o código de instalação mostrado no log do contêiner Docker “vigie”.
+1. Escolha uma senha de pelo menos 12 caracteres e leia o QR code com um aplicativo de autenticação.
+1. Abra [[v.essais]] e envie um quadro simulado: ele deve aparecer em [[v.journal]].
+1. Configure o alarme com o endereço do Vigie, como explicado abaixo.
+1. Provoque um evento real e veja o que chega.
+# Conectar um alarme UniFi Protect
+No Protect, abra Integrations, depois a resposta aos alarmes, e escolha a opção personalizada SIA DC-09. Os nomes dos menus podem mudar conforme a versão.
+= Host | o endereço do servidor que hospeda o Vigie na sua rede
+= Porta | {0}
+= Número da conta | {1}
+= Chave de criptografia | a da página [[v.securite]] se o Vigie criou uma; senão, deixe vazia
+= Formato | SIA-DCS ou ADM-CID, o Vigie lê os dois. O SIA-DCS pode levar o nome da zona
+= Prefixo de linha | L0 serve
+Qualquer outra central compatível com DC-09 usa os mesmos valores.
+# A página inicial
+= O quadro do topo | o estado atual. Um alarme fica ali até chegar o seu fim ou até você clicar em [[done_button]]
+= Os selos | os sinais que uma central de monitoramento espera. Colorido: seu alarme já enviou. De vidro: nunca recebido, talvez uma falha a relatar
+= Os números e o gráfico | os quadros das últimas 24 horas. Passe por uma barra ou toque nela para ver o detalhe de uma hora
+= [[protect_title]] | as detecções recebidas por webhook, se você usar essa opção
+Os quadros simulados acionam a tela de alarme, mas nunca colorem um selo.
+# O registro
+Cada quadro e cada acesso ao Vigie é anotado, do mais recente ao mais antigo. O Vigie não apaga nada sozinho.
+= Abrir uma linha | clique nela para ver o quadro dividido em partes, a resposta enviada e as diferenças da norma
+= Filtrar e buscar | por tipo, ou por zona, conta, endereço ou código
+= [[export]] | baixa as linhas que correspondem ao filtro, para uma planilha
+= [[verify]] | cada linha está ligada à anterior. Este botão confirma que nenhuma foi alterada
+# Ler um quadro
+Exemplo de uma intrusão na zona 1:
+> 9481003E"SIA-DCS"0001L0#1234[#1234|Nri1/BA1^Porta]_17:29:55,12-25-2026
+= 9481 | a soma de verificação, que revela um quadro danificado
+= 003E | o comprimento, em hexadecimal
+= "SIA-DCS" | o formato. Um asterisco na frente, como em "*SIA-DCS", indica um quadro criptografado
+= 0001 | o número de sequência, que aumenta a cada mensagem
+= L0 | a linha, precedida do receptor se houver
+= #1234 | o número da conta
+= Nri1/BA1 | o evento: partição 1, código BA (intrusão), zona 1
+= _17:29:55,12-25-2026 | a hora do envio, em tempo universal e não na hora local
+Códigos frequentes: BA intrusão, BR fim de intrusão, CL armar, OP desarmar, TA sabotagem, FA incêndio, WA vazamento de água, GA gás, PA pânico, YT bateria fraca, AT queda de energia, RP teste periódico.
+# As respostas do Vigie
+= ACK | quadro aceito e gravado
+= NAK | quadro recusado, por exemplo porque a hora de um quadro criptografado está muito defasada. O Vigie inclui a hora certa
+= DUH | quadro recebido, mas o formato ou o conteúdo não foi entendido
+= Sem resposta | quadro danificado, conta desconhecida, chave errada ou criptografia ausente. O silêncio não dá pistas a um curioso
+# Os testes
+= Cronômetro | inicie ao abrir a porta. Ele para quando o alarme chega e guarda a medida
+= Quadros simulados | para conhecer o Vigie sem alarme, inclusive com quadros errados de propósito
+= Falha da central de monitoramento | o Vigie recusa, não entende, fica em silêncio ou responde com atraso. O modo normal volta sozinho após 10 minutos
+Um bom teste: escolha [[m.silence]], dispare o alarme e veja em [[v.norme]] quantas vezes ele reenvia a mensagem.
+# A página da norma
+O Vigie compara cada quadro do seu alarme com doze regras do SIA DC-09. Cada diferença é mostrada com o quadro que a comprova, útil para um relato à Ubiquiti. Os quadros simulados não contam.
+As regras vêm da edição 2021 da norma, lida em parte, e da biblioteca de código aberto publicada com a SIA. A edição 2026 não foi lida. Este balanço não é uma certificação.
+# Receber pela Internet
+Se a opção estiver ativada no config.json, o Vigie pede ao seu roteador que abra uma porta fixa. O número dela e o seu endereço público estão em [[v.securite]]. Um quadro vindo da Internet só recebe resposta se estiver criptografado com a chave da conta.
+Limite importante: se a sua fibra cair, um alarme que passou para 4G não consegue mais alcançar um Vigie atrás dessa mesma fibra. Para testar esse caso, hospede o Vigie em outro lugar.
+Nunca exponha a interface web à Internet. Para acesso remoto, use uma VPN.
+# Os webhooks do Protect, opcionais
+Os webhooks são um canal diferente do DC-09. Eles permitem anotar também as detecções das câmeras, a campainha ou os sensores. São contados à parte e não entram no balanço da norma. O endereço e o token a informar no Protect estão em [[v.securite]].
+# Segurança e senha perdida
+O Vigie pede uma senha e um código de uso único. Cinco falhas bloqueiam o endereço por 15 minutos, e uma sessão inativa é encerrada após 2 horas. A chave de criptografia e o token são segredos: não os compartilhe e oculte-os nas suas capturas de tela.
+Se você perder a senha ou o telefone, execute este comando no servidor e reinicie o contêiner. Um novo código de instalação aparece no log. Os quadros são mantidos.
+> docker exec vigie python -m vigie reset-admin config.json
+# Se algo der errado
+= Nada chega | verifique o endereço, a porta {0} e o firewall, e se o endereço do alarme está autorizado em [[v.securite]]
+= Quadro ignorado | abra a linha em [[v.journal]]: o motivo está indicado. Em geral, a conta ou a chave é diferente
+= Quadro recusado, NAK | se um teste de falha estiver em andamento, volte ao modo normal. Senão, acerte a hora do alarme e do servidor
+= O alarme reenvia sem parar | ele não recebe o ACK. Verifique se não há teste de falha em andamento e se a resposta consegue voltar até ele
+= O Vigie recusa o endereço do navegador | adicione esse nome a web.hosts no config.json e reinicie
+# Sobre
+O Vigie é um software livre sob a licença MIT. Não é certificado nem afiliado à SIA ou à Ubiquiti. Todas as opções do config.json estão descritas no README do projeto: github.com/Mangadonf/vigie
+Ainda sem suporte: respostas RSP, comandos remotos e supervisão do enlace.

@@ -1,0 +1,81 @@
+# A cosa serve Vigie
+Un allarme professionale avvisa una centrale di vigilanza via Internet con un protocollo standard: SIA DC-09. Vigie svolge il ruolo di quella centrale, a casa tua. Riceve i messaggi del tuo allarme, li controlla, risponde e ti mostra esattamente cosa è arrivato.
+È nata per provare l'allarme UniFi Protect: quali eventi trasmette, in quanto tempo, cosa fa quando la centrale non risponde più e se i suoi messaggi rispettano la norma.
+Vigie è uno strumento di prova. Non chiama nessuno, non invia notifiche e non sostituisce una vigilanza professionale.
+# Come funziona
+1. L'allarme rileva qualcosa e invia un messaggio, chiamato trama, all'indirizzo di Vigie.
+1. Vigie controlla la trama: somma di controllo, lunghezza, numero di account, cifratura, ora.
+1. La salva nel registro, poi risponde. La risposta ACK significa “ricevuto”.
+1. L'interfaccia si aggiorna subito, senza ricaricare la pagina.
+Senza ACK, un allarme dovrebbe inviare di nuovo il messaggio. Le prove di guasto servono a verificarlo.
+# Primi passi
+1. Al primo accesso, inserisci il codice di installazione mostrato nel log del contenitore Docker “vigie”.
+1. Scegli una password di almeno 12 caratteri, poi scansiona il codice QR con un'app di autenticazione.
+1. Apri [[v.essais]] e invia una trama simulata: deve comparire in [[v.journal]].
+1. Imposta il tuo allarme sull'indirizzo di Vigie, come spiegato sotto.
+1. Provoca un evento reale e guarda cosa arriva.
+# Collegare un allarme UniFi Protect
+In Protect, apri Integrations, poi la risposta agli allarmi, e scegli l'opzione personalizzata SIA DC-09. I nomi dei menu possono cambiare con la versione.
+= Host | l'indirizzo del server che ospita Vigie nella tua rete
+= Porta | {0}
+= Numero di account | {1}
+= Chiave di cifratura | quella della pagina [[v.securite]] se Vigie ne ha creata una, altrimenti lascia vuoto
+= Formato | SIA-DCS o ADM-CID, Vigie legge entrambi. SIA-DCS può contenere il nome della zona
+= Prefisso di linea | L0 va bene
+Qualsiasi altra centrale compatibile DC-09 si imposta con gli stessi valori.
+# La pagina iniziale
+= Il riquadro in alto | lo stato attuale. Un allarme resta lì finché non arriva la sua fine o finché non fai clic su [[done_button]]
+= I distintivi | i segnali che una centrale di vigilanza si aspetta. Colorato: il tuo allarme lo ha già inviato. In vetro: mai ricevuto, forse una mancanza da segnalare
+= I numeri e il grafico | le trame delle ultime 24 ore. Passa su una barra o toccala per il dettaglio di un'ora
+= [[protect_title]] | i rilevamenti ricevuti via webhook, se usi questa opzione
+Le trame simulate attivano la schermata di allarme, ma non colorano mai un distintivo.
+# Il registro
+Ogni trama e ogni accesso a Vigie viene annotato, dal più recente al più vecchio. Vigie non cancella nulla da sola.
+= Aprire una riga | fai clic per vedere la trama divisa in parti, la risposta inviata e gli scarti dalla norma
+= Filtrare e cercare | per tipo, oppure per zona, account, indirizzo o codice
+= [[export]] | scarica le righe che corrispondono al filtro, per un foglio di calcolo
+= [[verify]] | ogni riga è legata alla precedente. Questo pulsante conferma che nessuna è stata modificata
+# Leggere una trama
+Esempio di un'intrusione nella zona 1:
+> 9481003E"SIA-DCS"0001L0#1234[#1234|Nri1/BA1^Porta]_17:29:55,12-25-2026
+= 9481 | la somma di controllo, che rivela una trama danneggiata
+= 003E | la lunghezza, in esadecimale
+= "SIA-DCS" | il formato. Un asterisco davanti, come in "*SIA-DCS", indica una trama cifrata
+= 0001 | il numero di sequenza, che aumenta a ogni messaggio
+= L0 | la linea, preceduta dal ricevitore se presente
+= #1234 | il numero di account
+= Nri1/BA1 | l'evento: partizione 1, codice BA (intrusione), zona 1
+= _17:29:55,12-25-2026 | l'ora di invio, in tempo universale e non in ora locale
+Codici frequenti: BA intrusione, BR fine intrusione, CL inserimento, OP disinserimento, TA sabotaggio, FA incendio, WA perdita d'acqua, GA gas, PA panico, YT batteria scarica, AT mancanza di corrente, RP test periodico.
+# Le risposte di Vigie
+= ACK | trama accettata e salvata
+= NAK | trama rifiutata, per esempio perché l'ora di una trama cifrata è troppo sfasata. Vigie aggiunge l'ora giusta
+= DUH | trama ricevuta, ma il formato o il contenuto non è compreso
+= Nessuna risposta | trama danneggiata, account sconosciuto, chiave errata o cifratura mancante. Il silenzio non dà indizi a un curioso
+# Le prove
+= Cronometro | avvialo quando apri la porta. Si ferma all'arrivo dell'allarme e conserva la misura
+= Trame simulate | per scoprire Vigie senza allarme, anche con trame volutamente sbagliate
+= Guasto della centrale di vigilanza | Vigie rifiuta, non capisce, tace o risponde in ritardo. La modalità normale torna da sola dopo 10 minuti
+Una buona prova: scegli [[m.silence]], fai scattare l'allarme, poi guarda in [[v.norme]] quante volte invia di nuovo il messaggio.
+# La pagina della norma
+Vigie confronta ogni trama del tuo allarme con dodici regole di SIA DC-09. Uno scarto è mostrato con la trama che lo dimostra, utile per una segnalazione a Ubiquiti. Le trame simulate non contano.
+Le regole vengono dall'edizione 2021 della norma, letta in parte, e dalla libreria open source pubblicata con la SIA. L'edizione 2026 non è stata letta. Questo bilancio non è una certificazione.
+# Ricevere da Internet
+Se l'opzione è attiva in config.json, Vigie chiede al tuo router di aprire una porta fissa. Il suo numero e il tuo indirizzo pubblico sono in [[v.securite]]. Una trama da Internet riceve una risposta solo se è cifrata con la chiave dell'account.
+Limite importante: se la tua fibra cade, un allarme passato al 4G non può più raggiungere una Vigie che sta dietro la stessa fibra. Per provare questo caso, ospita Vigie altrove.
+Non esporre mai l'interfaccia web su Internet. Da remoto, usa una VPN.
+# I webhook di Protect, facoltativi
+I webhook sono un canale diverso dal DC-09. Permettono di annotare anche i rilevamenti delle telecamere, il campanello o i sensori. Sono contati a parte e non entrano nel bilancio della norma. L'indirizzo e il token da inserire in Protect sono in [[v.securite]].
+# Sicurezza e password persa
+Vigie chiede una password e un codice monouso. Cinque errori bloccano l'indirizzo per 15 minuti, e una sessione inattiva si chiude dopo 2 ore. La chiave di cifratura e il token sono segreti: non condividerli e nascondili nelle schermate.
+Se perdi la password o il telefono, esegui questo comando sul server, poi riavvia il contenitore. Nel suo log compare un nuovo codice di installazione. Le trame sono conservate.
+> docker exec vigie python -m vigie reset-admin config.json
+# In caso di problemi
+= Non arriva nulla | controlla l'indirizzo, la porta {0} e il firewall, poi che l'indirizzo dell'allarme sia autorizzato in [[v.securite]]
+= Trama ignorata | apri la riga in [[v.journal]]: il motivo è indicato. Di solito l'account o la chiave non corrisponde
+= Trama rifiutata, NAK | se è in corso una prova di guasto, torna alla modalità normale. Altrimenti regola l'ora dell'allarme e del server
+= L'allarme invia di continuo | non riceve l'ACK. Controlla che non sia in corso una prova di guasto e che la risposta possa tornare fino a lui
+= Vigie rifiuta l'indirizzo del browser | aggiungi quel nome a web.hosts in config.json, poi riavvia
+# Informazioni
+Vigie è software libero con licenza MIT. Non è certificata né affiliata alla SIA o a Ubiquiti. Tutte le impostazioni di config.json sono descritte nel README del progetto: github.com/Mangadonf/vigie
+Non ancora supportati: le risposte RSP, i comandi a distanza e la supervisione del collegamento.

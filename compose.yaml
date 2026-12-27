@@ -1,0 +1,19 @@
+services:
+  vigie:
+    build: .
+    image: vigie:1.6
+    container_name: vigie
+    restart: unless-stopped
+    init: true
+    # Host network: Vigie sees the real address of the alarm, and the web interface stays on 127.0.0.1.
+    network_mode: host
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    volumes:
+      - ./config.json:/app/config.json:ro
+      - donnees:/app/data
+volumes:
+  donnees:

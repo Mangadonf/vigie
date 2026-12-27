@@ -1,0 +1,81 @@
+# What Vigie is for
+A professional alarm alerts a monitoring station over the Internet, using a standard protocol: SIA DC-09. Vigie plays the part of that station, at home. It receives the messages from your alarm, checks them, replies and shows you exactly what arrived.
+It was made to test the UniFi Protect alarm: which events it sends, how fast, what it does when the station stops answering, and whether its messages follow the standard.
+Vigie is a test tool. It calls nobody, sends no notification and does not replace a professional monitoring service.
+# How it works
+1. The alarm detects something and sends a message, called a frame, to Vigie's address.
+1. Vigie checks the frame: checksum, length, account number, encryption, time.
+1. It saves the frame in the log, then replies. The ACK reply means “received”.
+1. The interface updates at once, without reloading the page.
+Without an ACK, an alarm is supposed to send its message again. The failure tests are there to check that.
+# First steps
+1. On first access, enter the setup code shown in the log of the “vigie” Docker container.
+1. Choose a password of at least 12 characters, then scan the QR code with an authenticator app.
+1. Open [[v.essais]] and send a simulated frame: it should appear in [[v.journal]].
+1. Point your alarm to Vigie's address, as explained below.
+1. Trigger a real event and see what arrives.
+# Connect a UniFi Protect alarm
+In Protect, open Integrations, then the alarm response, and choose the custom SIA DC-09 option. Menu names may change with the version.
+= Host | the address of the server that runs Vigie on your network
+= Port | {0}
+= Account number | {1}
+= Encryption key | the one on the [[v.securite]] page if Vigie created one, otherwise leave it empty
+= Format | SIA-DCS or ADM-CID, Vigie reads both. SIA-DCS can carry the zone name
+= Line prefix | L0 is fine
+Any other DC-09 panel uses the same values.
+# The Home page
+= The top card | the current state. An alarm stays there until its end arrives, or until you click [[done_button]]
+= The badges | the signals a monitoring station expects. Coloured: your alarm has already sent it. Glass: never received, perhaps a gap worth reporting
+= The figures and the chart | the frames of the last 24 hours. Hover or tap a bar for the detail of an hour
+= [[protect_title]] | the detections received by webhook, if you use that option
+Simulated frames trigger the alarm display, but never colour a badge.
+# The log
+Every frame and every sign-in to Vigie is recorded, newest first. Vigie never deletes anything by itself.
+= Open a line | click it to see the frame split into parts, the reply sent and the gaps with the standard
+= Filter and search | by type, or by zone, account, address or code
+= [[export]] | downloads the lines that match the filter, for a spreadsheet
+= [[verify]] | each line is tied to the one before it. This button confirms that none was modified
+# Read a frame
+Example of an intrusion in zone 1:
+> F8C7003D"SIA-DCS"0001L0#1234[#1234|Nri1/BA1^Door]_17:29:55,12-25-2026
+= F8C7 | the checksum, which reveals a damaged frame
+= 003D | the length, in hexadecimal
+= "SIA-DCS" | the format. A star in front, as in "*SIA-DCS", marks an encrypted frame
+= 0001 | the sequence number, which goes up with each message
+= L0 | the line, preceded by the receiver if there is one
+= #1234 | the account number
+= Nri1/BA1 | the event: partition 1, code BA (intrusion), zone 1
+= _17:29:55,12-25-2026 | the sending time, in universal time and not local time
+Common codes: BA intrusion, BR end of intrusion, CL arming, OP disarming, TA tamper, FA fire, WA water leak, GA gas, PA panic, YT low battery, AT power failure, RP periodic test.
+# Vigie's replies
+= ACK | frame accepted and saved
+= NAK | frame refused, for example because the time of an encrypted frame is too far off. Vigie adds the right time
+= DUH | frame received, but its format or content is not understood
+= No reply | damaged frame, unknown account, wrong key or missing encryption. Staying silent gives nothing away to a snooper
+# The tests
+= Timer | start it when you open the door. It stops when the alarm arrives and keeps the measurement
+= Simulated frames | to discover Vigie without an alarm, including with deliberately wrong frames
+= Monitoring station failure | Vigie refuses, does not understand, stays silent or replies late. Normal mode comes back by itself after 10 minutes
+A good test: choose [[m.silence]], trigger the alarm, then look in [[v.norme]] to see how many times it sends its message again.
+# The Standard page
+Vigie compares each frame from your alarm with twelve rules of SIA DC-09. A gap is shown with the frame that proves it, handy for a report to Ubiquiti. Simulated frames do not count.
+The rules come from the 2021 edition of the standard, read in part, and from the open source library published with SIA. The 2026 edition has not been read. This report is not a certification.
+# Receive from the Internet
+If the option is enabled in config.json, Vigie asks your router to open a fixed port. Its number and your public address are in [[v.securite]]. A frame from the Internet only gets a reply if it is encrypted with the account key.
+Important limit: if your main connection goes down, an alarm that switched to cellular can no longer reach a Vigie sitting behind that same connection. To test that case, host Vigie somewhere else.
+Never expose the web interface to the Internet. For remote access, use a VPN.
+# Protect webhooks, optional
+Webhooks are a separate channel from DC-09. They also let you record camera detections, the doorbell or sensors. They are counted apart and do not enter the report on the standard. The address and token to enter in Protect are in [[v.securite]].
+# Security and lost password
+Vigie asks for a password and a one-time code. Five failures block the address for 15 minutes, and an idle session closes after 2 hours. The encryption key and the token are secrets: do not share them, and hide them in your screenshots.
+If you lose your password or your phone, run this command on the server, then restart the container. A new setup code appears in its log. The frames are kept.
+> docker exec vigie python -m vigie reset-admin config.json
+# If something goes wrong
+= Nothing arrives | check the address, port {0} and the firewall, then that the alarm's address is allowed in [[v.securite]]
+= Frame ignored | open the line in [[v.journal]]: the reason is given. Most often, the account or the key differs
+= Frame refused, NAK | if a failure test is running, go back to normal mode. Otherwise, set the clock of the alarm and of the server
+= The alarm keeps sending | it does not receive the ACK. Check that no failure test is running and that the reply can travel back to it
+= Vigie refuses the browser address | add that name to web.hosts in config.json, then restart
+# About
+Vigie is free software under the MIT license. It is neither certified nor affiliated with SIA or Ubiquiti. All the settings of config.json are described in the project README: github.com/Mangadonf/vigie
+Not supported yet: RSP replies, remote commands and link supervision.

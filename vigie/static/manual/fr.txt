@@ -1,0 +1,81 @@
+# À quoi sert Vigie
+Une alarme professionnelle prévient un centre de télésurveillance par Internet, avec un protocole normalisé : SIA DC-09. Vigie joue le rôle de ce centre, chez toi. Elle reçoit les messages de ton alarme, les vérifie, y répond et te montre exactement ce qui est arrivé.
+Elle a été créée pour tester l'alarme UniFi Protect : savoir quels événements elle transmet, en combien de temps, ce qu'elle fait quand le centre ne répond plus, et si ses messages respectent la norme.
+Vigie est un outil de test. Elle n'appelle personne, n'envoie aucune notification et ne remplace pas un télésurveilleur professionnel.
+# Comment ça marche
+1. L'alarme détecte quelque chose et envoie un message, appelé trame, à l'adresse de Vigie.
+1. Vigie contrôle la trame : somme de contrôle, longueur, numéro de compte, chiffrement, heure.
+1. Elle l'enregistre dans le journal, puis répond. La réponse ACK veut dire « bien reçu ».
+1. L'interface se met à jour aussitôt, sans recharger la page.
+Sans ACK, une alarme est censée renvoyer son message. Les essais de panne servent à le vérifier.
+# Premiers pas
+1. À la première ouverture, saisis le code d'installation affiché dans le journal du conteneur Docker « vigie ».
+1. Choisis un mot de passe d'au moins 12 caractères, puis scanne le QR code avec une application d'authentification.
+1. Ouvre [[v.essais]] et envoie une trame simulée : elle doit apparaître dans [[v.journal]].
+1. Règle ton alarme sur l'adresse de Vigie, comme expliqué ci-dessous.
+1. Déclenche un vrai événement et regarde ce qui arrive.
+# Brancher une alarme UniFi Protect
+Dans Protect, ouvre Integrations, puis la réponse aux alarmes, et choisis l'option personnalisée SIA DC-09. Les noms des menus peuvent changer selon la version.
+= Hôte | l'adresse du serveur qui héberge Vigie sur ton réseau
+= Port | {0}
+= Numéro de compte | {1}
+= Clé de chiffrement | celle de la page [[v.securite]] si Vigie en a créé une, sinon laisse vide
+= Format | SIA-DCS ou ADM-CID, Vigie lit les deux. SIA-DCS peut transporter le nom de la zone
+= Préfixe de ligne | L0 convient
+Toute autre centrale compatible DC-09 se règle avec les mêmes valeurs.
+# La page Accueil
+= L'encart du haut | l'état du moment. Une alarme y reste jusqu'à l'arrivée de sa fin, ou jusqu'à ce que tu cliques sur [[done_button]]
+= Les pastilles | les signaux qu'un télésurveilleur attend. Colorée : ton alarme l'a déjà envoyé. En verre : jamais reçu, c'est peut-être un manque à signaler
+= Les chiffres et le graphique | les trames des dernières 24 heures. Survole ou touche une barre pour le détail d'une heure
+= [[protect_title]] | les détections reçues par webhook, si tu utilises cette option
+Les trames simulées déclenchent l'affichage d'alarme, mais ne colorent jamais une pastille.
+# Le journal
+Chaque trame et chaque connexion à Vigie y est notée, de la plus récente à la plus ancienne. Vigie n'efface rien toute seule.
+= Ouvrir une ligne | clique dessus pour voir la trame découpée, la réponse envoyée et les écarts à la norme
+= Filtrer et rechercher | par type, ou par zone, compte, adresse ou code
+= [[export]] | télécharge les lignes qui correspondent au filtre, pour un tableur
+= [[verify]] | chaque ligne est liée à la précédente. Ce bouton confirme qu'aucune n'a été modifiée
+# Lire une trame
+Exemple d'une intrusion dans la zone 1 :
+> 67C4003E"SIA-DCS"0001L0#1234[#1234|Nri1/BA1^Porte]_17:29:55,12-25-2026
+= 67C4 | la somme de contrôle, qui révèle une trame abîmée
+= 003E | la longueur, en hexadécimal
+= "SIA-DCS" | le format. Une étoile devant, comme "*SIA-DCS", signale une trame chiffrée
+= 0001 | le numéro de séquence, qui augmente à chaque message
+= L0 | la ligne, précédée du récepteur s'il y en a un
+= #1234 | le numéro de compte
+= Nri1/BA1 | l'événement : partition 1, code BA (intrusion), zone 1
+= _17:29:55,12-25-2026 | l'heure d'envoi, en temps universel et non en heure locale
+Codes fréquents : BA intrusion, BR fin d'intrusion, CL armement, OP désarmement, TA sabotage, FA incendie, WA fuite d'eau, GA gaz, PA panique, YT batterie faible, AT coupure de courant, RP test périodique.
+# Les réponses de Vigie
+= ACK | trame acceptée et enregistrée
+= NAK | trame refusée, par exemple parce que l'heure d'une trame chiffrée est trop décalée. Vigie joint l'heure juste
+= DUH | trame bien reçue, mais son format ou son contenu n'est pas compris
+= Aucune réponse | trame abîmée, compte inconnu, mauvaise clé ou chiffrement manquant. Se taire évite de renseigner un curieux
+# Les essais
+= Chronomètre | lance-le en ouvrant la porte. Il s'arrête à l'arrivée de l'alarme et garde la mesure
+= Trames simulées | pour découvrir Vigie sans alarme, y compris avec des trames volontairement fausses
+= Panne du télésurveilleur | Vigie refuse, ne comprend pas, se tait ou répond en retard. Le mode normal revient seul après 10 minutes
+Un bon essai : choisis [[m.silence]], déclenche l'alarme, puis regarde dans [[v.norme]] combien de fois elle renvoie son message.
+# La page Norme
+Vigie compare chaque trame de ton alarme à douze règles de SIA DC-09. Un écart est montré avec la trame qui le prouve, pratique pour un rapport à Ubiquiti. Les trames simulées ne comptent pas.
+Les règles viennent de l'édition 2021 de la norme, lue en partie, et de la bibliothèque open source publiée avec la SIA. L'édition 2026 n'a pas été lue. Ce bilan n'est pas une certification.
+# Recevoir depuis Internet
+Si l'option est activée dans config.json, Vigie demande à ta box d'ouvrir un port fixe. Son numéro et ton adresse publique sont dans [[v.securite]]. Une trame venue d'Internet n'obtient une réponse que si elle est chiffrée avec la clé du compte.
+Limite importante : si ta fibre tombe, une alarme passée en 4G ne peut plus joindre une Vigie restée derrière cette même fibre. Pour tester ce cas, héberge Vigie ailleurs.
+N'expose jamais l'interface web sur Internet. À distance, passe par un VPN.
+# Les webhooks de Protect, en option
+Les webhooks sont un autre canal que le DC-09. Ils permettent de noter aussi les détections des caméras, la sonnette ou les capteurs. Ils sont comptés à part et n'entrent pas dans le bilan de la norme. L'adresse et le jeton à saisir dans Protect sont dans [[v.securite]].
+# Sécurité et mot de passe perdu
+Vigie demande un mot de passe et un code à usage unique. Cinq échecs bloquent l'adresse pendant 15 minutes, et une session inactive se ferme après 2 heures. La clé de chiffrement et le jeton sont des secrets : ne les partage pas et masque-les dans tes captures d'écran.
+Si tu perds ton mot de passe ou ton téléphone, lance cette commande sur le serveur, puis redémarre le conteneur. Un nouveau code d'installation apparaît dans son journal. Les trames sont conservées.
+> docker exec vigie python -m vigie reset-admin config.json
+# En cas de problème
+= Rien n'arrive | vérifie l'adresse, le port {0} et le pare-feu, puis que l'adresse de l'alarme est autorisée dans [[v.securite]]
+= Trame ignorée | ouvre la ligne dans [[v.journal]] : le motif est indiqué. Le plus souvent, le compte ou la clé diffère
+= Trame refusée, NAK | si un essai de panne est en cours, reviens au mode normal. Sinon, règle l'heure de l'alarme et du serveur
+= L'alarme renvoie sans cesse | elle ne reçoit pas l'ACK. Vérifie qu'aucun essai de panne n'est en cours et que la réponse peut revenir jusqu'à elle
+= Vigie refuse l'adresse du navigateur | ajoute ce nom à web.hosts dans config.json, puis redémarre
+# À propos
+Vigie est un logiciel libre sous licence MIT. Elle n'est ni certifiée ni affiliée à la SIA ou à Ubiquiti. Tous les réglages de config.json sont décrits dans le README du projet : github.com/Mangadonf/vigie
+Ne sont pas encore pris en charge : les réponses RSP, les commandes à distance et la supervision de la liaison.

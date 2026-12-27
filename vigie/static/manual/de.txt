@@ -1,0 +1,81 @@
+# Wozu Vigie dient
+Eine professionelle Alarmanlage meldet sich über das Internet bei einer Leitstelle, mit einem genormten Protokoll: SIA DC-09. Vigie übernimmt bei dir zu Hause die Rolle dieser Leitstelle. Sie empfängt die Nachrichten deiner Anlage, prüft sie, antwortet und zeigt dir genau, was angekommen ist.
+Sie wurde geschaffen, um die Alarmanlage von UniFi Protect zu testen: welche Ereignisse sie sendet, wie schnell, was sie tut, wenn die Leitstelle nicht mehr antwortet, und ob ihre Nachrichten der Norm entsprechen.
+Vigie ist ein Testwerkzeug. Sie ruft niemanden an, sendet keine Benachrichtigungen und ersetzt keine professionelle Leitstelle.
+# So funktioniert es
+1. Die Anlage erkennt etwas und sendet eine Nachricht, Telegramm genannt, an die Adresse von Vigie.
+1. Vigie prüft das Telegramm: Prüfsumme, Länge, Kontonummer, Verschlüsselung, Uhrzeit.
+1. Sie speichert es im Protokoll und antwortet dann. Die Antwort ACK bedeutet „empfangen“.
+1. Die Oberfläche aktualisiert sich sofort, ohne die Seite neu zu laden.
+Ohne ACK soll eine Anlage ihre Nachricht erneut senden. Mit den Ausfalltests lässt sich das prüfen.
+# Erste Schritte
+1. Gib beim ersten Zugriff den Einrichtungscode ein, der im Log des Docker-Containers „vigie“ steht.
+1. Wähle ein Passwort mit mindestens 12 Zeichen und scanne den QR-Code mit einer Authenticator-App.
+1. Öffne [[v.essais]] und sende ein simuliertes Telegramm: Es sollte in [[v.journal]] erscheinen.
+1. Stelle deine Anlage auf die Adresse von Vigie ein, wie unten erklärt.
+1. Löse ein echtes Ereignis aus und sieh dir an, was ankommt.
+# Eine UniFi-Protect-Anlage verbinden
+Öffne in Protect Integrations, dann die Alarmreaktion, und wähle die benutzerdefinierte Option SIA DC-09. Die Menünamen können je nach Version abweichen.
+= Host | die Adresse des Servers, auf dem Vigie in deinem Netz läuft
+= Port | {0}
+= Kontonummer | {1}
+= Schlüssel | der von der Seite [[v.securite]], falls Vigie einen erzeugt hat, sonst leer lassen
+= Format | SIA-DCS oder ADM-CID, Vigie liest beide. SIA-DCS kann den Zonennamen enthalten
+= Leitungspräfix | L0 passt
+Jede andere DC-09-Zentrale wird mit denselben Werten eingestellt.
+# Die Startseite
+= Die obere Karte | der aktuelle Zustand. Ein Alarm bleibt dort, bis sein Ende eintrifft oder du auf [[done_button]] klickst
+= Die Abzeichen | die Signale, die eine Leitstelle erwartet. Farbig: Deine Anlage hat es schon gesendet. Glas: nie empfangen, vielleicht eine Lücke, die man melden sollte
+= Zahlen und Diagramm | die Telegramme der letzten 24 Stunden. Zeige oder tippe auf einen Balken, um eine Stunde im Detail zu sehen
+= [[protect_title]] | die per Webhook empfangenen Erkennungen, falls du diese Option nutzt
+Simulierte Telegramme lösen die Alarmanzeige aus, färben aber nie ein Abzeichen.
+# Das Protokoll
+Jedes Telegramm und jede Anmeldung bei Vigie wird festgehalten, das Neueste zuerst. Vigie löscht nichts von selbst.
+= Eine Zeile öffnen | klicke darauf, um das zerlegte Telegramm, die gesendete Antwort und die Abweichungen von der Norm zu sehen
+= Filtern und suchen | nach Art oder nach Zone, Konto, Adresse oder Code
+= [[export]] | lädt die zum Filter passenden Zeilen für eine Tabellenkalkulation herunter
+= [[verify]] | jede Zeile ist mit der vorherigen verkettet. Diese Schaltfläche bestätigt, dass keine verändert wurde
+# Ein Telegramm lesen
+Beispiel für einen Einbruch in Zone 1:
+> 73640040"SIA-DCS"0001L0#1234[#1234|Nri1/BA1^Eingang]_17:29:55,12-25-2026
+= 7364 | die Prüfsumme, die ein beschädigtes Telegramm verrät
+= 0040 | die Länge, hexadezimal
+= "SIA-DCS" | das Format. Ein Stern davor, wie in "*SIA-DCS", kennzeichnet ein verschlüsseltes Telegramm
+= 0001 | die Sequenznummer, die mit jeder Nachricht steigt
+= L0 | die Leitung, davor gegebenenfalls der Empfänger
+= #1234 | die Kontonummer
+= Nri1/BA1 | das Ereignis: Bereich 1, Code BA (Einbruch), Zone 1
+= _17:29:55,12-25-2026 | die Sendezeit in Weltzeit, nicht in Ortszeit
+Häufige Codes: BA Einbruch, BR Einbruchende, CL Scharfschaltung, OP Unscharfschaltung, TA Sabotage, FA Feuer, WA Wasserleck, GA Gas, PA Überfall, YT schwache Batterie, AT Stromausfall, RP Routinetest.
+# Die Antworten von Vigie
+= ACK | Telegramm angenommen und gespeichert
+= NAK | Telegramm abgelehnt, etwa weil die Uhrzeit eines verschlüsselten Telegramms zu stark abweicht. Vigie schickt die richtige Zeit mit
+= DUH | Telegramm empfangen, aber Format oder Inhalt wird nicht verstanden
+= Keine Antwort | beschädigtes Telegramm, unbekanntes Konto, falscher Schlüssel oder fehlende Verschlüsselung. Schweigen verrät Neugierigen nichts
+# Die Tests
+= Stoppuhr | starte sie, wenn du die Tür öffnest. Sie stoppt beim Eintreffen des Alarms und behält die Messung
+= Simulierte Telegramme | um Vigie ohne Anlage kennenzulernen, auch mit absichtlich falschen Telegrammen
+= Ausfall der Leitstelle | Vigie lehnt ab, versteht nicht, schweigt oder antwortet zu spät. Der Normalbetrieb kehrt nach 10 Minuten von selbst zurück
+Ein guter Test: Wähle [[m.silence]], löse den Alarm aus und sieh in [[v.norme]] nach, wie oft die Anlage ihre Nachricht erneut sendet.
+# Die Seite zur Norm
+Vigie vergleicht jedes Telegramm deiner Anlage mit zwölf Regeln von SIA DC-09. Eine Abweichung wird mit dem Telegramm gezeigt, das sie belegt, praktisch für eine Meldung an Ubiquiti. Simulierte Telegramme zählen nicht.
+Die Regeln stammen aus der teilweise gelesenen Ausgabe 2021 der Norm und aus der mit der SIA veröffentlichten Open-Source-Bibliothek. Die Ausgabe 2026 wurde nicht gelesen. Diese Auswertung ist keine Zertifizierung.
+# Aus dem Internet empfangen
+Ist die Option in config.json aktiviert, bittet Vigie deinen Router, einen festen Port zu öffnen. Seine Nummer und deine öffentliche Adresse stehen unter [[v.securite]]. Ein Telegramm aus dem Internet erhält nur dann eine Antwort, wenn es mit dem Schlüssel des Kontos verschlüsselt ist.
+Wichtige Grenze: Fällt dein Hauptanschluss aus, erreicht eine auf Mobilfunk umgeschaltete Anlage keine Vigie mehr, die hinter demselben Anschluss steht. Um diesen Fall zu testen, betreibe Vigie anderswo.
+Mache die Weboberfläche nie im Internet erreichbar. Nutze für den Fernzugriff ein VPN.
+# Protect-Webhooks, optional
+Webhooks sind ein anderer Kanal als DC-09. Mit ihnen lassen sich auch Kameraerkennungen, die Klingel oder Sensoren festhalten. Sie werden getrennt gezählt und fließen nicht in die Auswertung zur Norm ein. Adresse und Token für Protect stehen unter [[v.securite]].
+# Sicherheit und verlorenes Passwort
+Vigie verlangt ein Passwort und einen Einmalcode. Fünf Fehlversuche sperren die Adresse für 15 Minuten, und eine inaktive Sitzung endet nach 2 Stunden. Schlüssel und Token sind geheim: Gib sie nicht weiter und verdecke sie in deinen Bildschirmfotos.
+Wenn du Passwort oder Telefon verlierst, führe diesen Befehl auf dem Server aus und starte den Container neu. In seinem Log erscheint ein neuer Einrichtungscode. Die Telegramme bleiben erhalten.
+> docker exec vigie python -m vigie reset-admin config.json
+# Wenn etwas nicht klappt
+= Nichts kommt an | prüfe Adresse, Port {0} und Firewall, dann ob die Adresse der Anlage unter [[v.securite]] erlaubt ist
+= Telegramm ignoriert | öffne die Zeile in [[v.journal]]: Der Grund steht dort. Meist weichen Konto oder Schlüssel ab
+= Telegramm abgelehnt, NAK | läuft ein Ausfalltest, kehre zum Normalbetrieb zurück. Sonst stelle die Uhr der Anlage und des Servers
+= Die Anlage sendet ständig erneut | sie erhält das ACK nicht. Prüfe, ob kein Ausfalltest läuft und die Antwort zu ihr zurückfindet
+= Vigie lehnt die Adresse im Browser ab | trage diesen Namen in config.json unter web.hosts ein und starte neu
+# Über Vigie
+Vigie ist freie Software unter der MIT-Lizenz. Sie ist weder zertifiziert noch mit der SIA oder Ubiquiti verbunden. Alle Einstellungen von config.json stehen im README des Projekts: github.com/Mangadonf/vigie
+Noch nicht unterstützt: RSP-Antworten, Fernbefehle und Überwachung der Verbindung.

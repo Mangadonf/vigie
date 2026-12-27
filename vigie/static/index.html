@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Vigie</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contenu" data-t="skip">Skip to content</a>
+<div class="scene" aria-hidden="true">
+<svg viewBox="0 0 1440 1000" preserveAspectRatio="xMaxYMin slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient>
+<linearGradient id="low" x1="0" y1="0" x2="0" y2="1"><stop class="s3" offset="0"/><stop class="s4" offset=".7"/></linearGradient>
+<linearGradient id="bl" x1="1" y1="0" x2="0" y2="0"><stop class="b1" offset="0"/><stop class="b2" offset="1"/></linearGradient>
+<linearGradient id="br" x1="0" y1="0" x2="1" y2="0"><stop class="b1" offset="0"/><stop class="b2" offset="1"/></linearGradient>
+</defs>
+<rect width="1440" height="520" fill="url(#sky)"/>
+<circle class="sun" cx="880" cy="430" r="74" opacity=".85"/>
+<path class="sea1" opacity=".55" d="M0 470C180 430 330 452 520 462S900 440 1440 472V560H0Z"/>
+<path fill="url(#bl)" d="M1231 233L380 70V396Z"/><path fill="url(#br)" d="M1249 233L1700 146V320Z"/>
+<rect class="sea1" y="498" width="1440" height="90"/>
+<path class="rock" d="M1096 580C1130 500 1180 478 1240 478S1360 506 1410 580Z"/>
+<path class="stone" d="M1217 262H1263L1277 484H1203Z"/><path class="stone2" d="M1244 262H1263L1277 484H1244Z"/>
+<path class="band" d="M1214.2 306H1265.8L1269 356H1211ZM1208 404H1272L1275.2 454H1204.9Z"/>
+<rect class="rock" x="1207" y="254" width="66" height="9" rx="4.5"/><rect class="sun" x="1223" y="214" width="34" height="40" rx="6"/>
+<circle class="lamp" cx="1240" cy="234" r="9"/><path class="rock" d="M1216 216C1220 190 1260 190 1264 216ZM1238 180h4v16h-4z"/>
+<path class="sea2" d="M0 556C240 520 420 592 700 560S1180 534 1440 566V760H0Z"/>
+<path fill="url(#low)" d="M0 650C280 610 520 690 820 652S1240 630 1440 664V1000H0Z"/>
+</svg>
+</div>
+
+<main id="porte" class="gate" hidden>
+<form id="connexion" class="glass card" novalidate>
+<img src="/icon.svg" width="56" height="56" alt="">
+<h1 id="porte-titre">Vigie</h1>
+<p id="porte-texte" class="sub"></p>
+<div id="champ-setup" class="field" hidden><label for="setup" data-t="setup_label">Setup code</label><input id="setup" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="setup-aide"><small id="setup-aide" data-t="setup_help">It is shown in the Vigie container log.</small></div>
+<div id="champ-qr" class="field" hidden><img id="qr" data-t-alt="qr_alt"><small><span data-t="secret_help">Key to type in by hand if needed:</span> <code id="secret" dir="ltr"></code></small></div>
+<div id="champ-passe" class="field"><label for="passe" data-t="password">Password</label><div class="reveal"><input id="passe" type="password" autocomplete="current-password" maxlength="200"><button type="button" id="voir" aria-pressed="false" data-t="show">Show</button></div><small id="passe-aide" hidden data-t="password_help">At least 12 characters.</small></div>
+<div id="champ-code" class="field"><label for="code" data-t="code">Six-digit code</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
+<p id="porte-erreur" class="error" role="alert"></p>
+<button class="btn main" id="porte-envoi" data-t="login">Sign in</button>
+</form>
+<label class="round lang"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"/></svg><select data-t-label="language"></select></label>
+</main>
+
+<div id="app" hidden>
+<header class="top glass">
+<a class="brand" href="#accueil"><img src="/icon.svg" width="38" height="38" alt=""><span><strong>Vigie</strong><small id="liaison" role="status" data-t="connecting">Connecting…</small></span></a>
+<nav id="nav" data-t-label="nav"></nav>
+<label class="round lang"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9s.5-6 3.5-9z"/></svg><select data-t-label="language"></select></label>
+<button id="nuit" class="round" type="button"></button>
+<button id="sortir" class="round" type="button" data-t-label="logout" data-t-title="logout"></button>
+</header>
+<div id="bandeau" class="notice glass" role="status" hidden></div>
+<main id="contenu" tabindex="-1">
+
+<section id="v-accueil" class="view home" aria-labelledby="hero-titre">
+<div class="hero"><div class="glass card" id="hero"><p class="kicker"><span id="hero-picto" class="disc"></span><span id="hero-quand"></span></p><h1 id="hero-titre" aria-live="polite"></h1><p id="hero-texte" class="sub"></p><div class="row" id="hero-actions"></div></div></div>
+<section class="glass card" aria-labelledby="t-signaux"><h2 id="t-signaux"></h2><p class="sub" data-t="signals_help">This is what a monitoring station expects. A coloured badge has arrived, a glass badge never has.</p><ul id="signaux" class="flags"></ul></section>
+<section class="glass card stats" data-t-label="last24" id="chiffres"></section>
+<section class="glass card" aria-labelledby="t-heures"><div class="head"><h2 id="t-heures" data-t="chart_title">Frames over 24 hours</h2><output id="heure"></output></div><div id="barres" class="bars"></div><div id="axe" class="axis" aria-hidden="true"></div><ul class="legend"><li class="alarme" data-t="f.alarme">Alarms</li><li class="autre" data-t="f.autre">Other signals</li><li class="refus" data-t="f.refus">Refused</li></ul></section>
+<section class="glass card" id="protect-carte" aria-labelledby="t-protect"><h2 id="t-protect" data-t="protect_title">UniFi Protect events</h2><p class="sub" data-t="protect_help">Cameras, sensors and faults, received by webhook, separately from DC-09.</p><ul id="protect" class="flags many"></ul></section>
+</section>
+
+<section id="v-journal" class="view" aria-labelledby="t-journal">
+<div class="head"><h1 id="t-journal" data-t="v.journal">Log</h1><div class="row"><button class="btn" id="verifier" type="button" data-t="verify">Verify the seal</button><button class="btn" id="exporter" type="button" data-t="export">Export as CSV</button></div></div>
+<div class="tools"><div id="filtres" class="seg glass" role="group" data-t-label="filter_label"></div><div class="search glass"><label class="hide" for="recherche" data-t="search_label">Search the log</label><input id="recherche" type="search" data-t-placeholder="search_hint" maxlength="80"></div></div>
+<div class="wide glass"><table><caption class="hide" data-t="caption">Frames and sign-ins, newest first</caption><thead><tr><th scope="col" data-t="c.date">Date</th><th scope="col" data-t="c.event">Event</th><th scope="col" data-t="c.result">Result</th><th scope="col" data-t="c.account">Account</th><th scope="col" data-t="c.source">Source</th><th scope="col" data-t="c.frame">Frame received</th></tr></thead><tbody id="lignes"></tbody></table><p id="vide" class="empty" hidden></p></div>
+<button class="btn" id="suite" type="button" hidden data-t="older">Show older entries</button>
+</section>
+
+<section id="v-essais" class="view" aria-labelledby="t-essais">
+<h1 id="t-essais" data-t="v.essais">Tests</h1>
+<section class="glass card chrono" aria-labelledby="t-chrono"><div><h2 id="t-chrono" data-t="chrono_title">How long before the alert?</h2><p class="sub" data-t="chrono_help">Start the timer when you open the door. Vigie stops it when the alarm arrives.</p></div><div><div id="temps" class="time" role="timer">00:00</div><button class="btn main" id="chrono" type="button"></button></div></section>
+<div class="pair">
+<section class="glass card" aria-labelledby="t-simuler"><h2 id="t-simuler" data-t="sim_title">Send a simulated frame</h2><p class="sub" data-t="sim_help">To try Vigie before installing the alarm. These frames do not count as signals from your alarm.</p><div id="simuler" class="row"></div></section>
+<section class="glass card" aria-labelledby="t-modes"><h2 id="t-modes" data-t="fail_title">Simulate a monitoring station failure</h2><p class="sub" data-t="fail_help">Choose how Vigie replies. Normal mode comes back by itself after 10 minutes.</p><div id="modes" class="choices" role="radiogroup" aria-labelledby="t-modes"></div></section>
+<section class="glass card" aria-labelledby="t-delais"><h2 id="t-delais" data-t="delays">Measured delays</h2><div id="delais"></div></section>
+<section class="glass card" id="essais-protect" aria-labelledby="t-simuler-protect"><h2 id="t-simuler-protect" data-t="protect_title">UniFi Protect events</h2><p class="sub" data-t="protect_help">Cameras, sensors and faults, received by webhook, separately from DC-09.</p><div id="simuler-protect" class="row"></div></section>
+</div></section>
+
+<section id="v-norme" class="view" aria-labelledby="t-norme">
+<h1 id="t-norme" data-t="norm_title">DC-09 standard</h1>
+<section class="glass card" aria-labelledby="t-bilan"><h2 id="t-bilan"></h2><p class="sub" data-t="norm_help">Vigie compares each frame from your alarm with the text of the standard. Simulated frames do not count. Rules marked “SIA library” come from the open source software published by SIA, because their section of the standard has not been read.</p><ul id="regles" class="rules"></ul></section>
+<section class="glass card" aria-labelledby="t-renvois"><h2 id="t-renvois" data-t="repeats_title">Observed retransmissions</h2><p class="sub" data-t="repeats_help">Simulate a silence or a refusal in the tests to see how many times your alarm retries, and how fast.</p><ul id="renvois" class="rules"></ul></section>
+</section>
+
+<section id="v-securite" class="view" aria-labelledby="t-secu">
+<h1 id="t-secu" data-t="v.securite">Security</h1><div id="gardes" class="guards"></div>
+</section>
+
+<section id="v-manuel" class="view" aria-labelledby="t-manuel">
+<h1 id="t-manuel" data-t="v.manuel">Manual</h1>
+<div class="manual"><div class="toc glass" id="sommaire" role="navigation" data-t-label="toc"></div><div id="notice"></div></div>
+</section>
+</main>
+<div id="annonce" class="toast glass" role="status" hidden></div>
+</div>
+<noscript><p class="empty">Vigie needs JavaScript.</p></noscript>
+</body>
+</html>
